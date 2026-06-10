@@ -22,17 +22,19 @@ export default class PlayerRepository implements IPlayerRepository {
     this.logger.setContext(PlayerRepository.name);
   }
 
-  public async save(player: Player) {
-    await this.PlayerModel.findOneAndUpdate(
+  public async save(player: Player): Promise<Player> {
+    const player_document = await this.PlayerModel.findOneAndUpdate(
       {
         xuid: player.xuid.value,
       },
       this.playerPersistanceMapper.mapToDataModel(player),
       {
         upsert: true,
-        new: true,
+        returnDocument: 'after',
       },
     );
+
+    return this.playerDomainMapper.mapToDomainModel(player_document);
   }
 
   public async findByXuids(xuids: Xuid[]): Promise<Player[]> {

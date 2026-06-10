@@ -13,9 +13,7 @@ import {
 import { CreatePlayerCommand } from '../commands/CreatePlayerCommand';
 
 @CommandHandler(CreatePlayerCommand)
-export class CreatePlayerCommandHandler
-  implements ICommandHandler<CreatePlayerCommand>
-{
+export class CreatePlayerCommandHandler implements ICommandHandler<CreatePlayerCommand> {
   constructor(
     @Inject(IPlayerRepositorySymbol)
     private repository: IPlayerRepository,
@@ -23,14 +21,15 @@ export class CreatePlayerCommandHandler
     private SessionModel: Model<SessionDocument>,
   ) {}
 
-  async execute(command: CreatePlayerCommand) {
-    await this.repository.save(
+  async execute(command: CreatePlayerCommand): Promise<Player> {
+    return await this.repository.save(
       Player.create({
         xuid: command.xuid,
         gamertag: command.gamertag,
         hostAddress: command.hostAddress,
         macAddress: command.macAddress,
         machineId: command.machineId,
+        settings: command.settings,
       }),
     );
   }

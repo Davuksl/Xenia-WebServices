@@ -36,7 +36,7 @@ export default class SessionRepository implements ISessionRepository {
       this.sessionPersistanceMapper.mapToDataModel(session, new Date()),
       {
         upsert: true,
-        new: true,
+        returnDocument: 'after',
       },
     );
   }
@@ -101,7 +101,7 @@ export default class SessionRepository implements ISessionRepository {
 
   public async findByPlayer(xuid: Xuid) {
     const session = await this.SessionModel.findOne({
-      players: xuid.value,
+      [`players.${xuid.value}`]: true
     });
 
     if (!session) {
