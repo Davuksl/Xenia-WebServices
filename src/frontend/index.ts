@@ -1,4 +1,4 @@
-const REFRESH_INTERVAL = 30;
+const REFRESH_INTERVAL = 5;
 const REFRESH_MS = REFRESH_INTERVAL * 1000;
 
 let nextRefresh = 0;
@@ -68,7 +68,7 @@ function updateMetadata(metadata: SessionsMetadata): void {
   if (Build_Commit) {
     BUILD_COMMIT.setAttribute(
       'href',
-      `https://github.com/AdrianCassar/Xenia-WebServices/commit/${Build_Commit}`,
+      `https://github.com/Davuksl/Xenia-WebServices/commit/${Build_Commit}`,
     );
     BUILD_COMMIT.textContent = Build_Commit.substring(0, 7);
   } else {

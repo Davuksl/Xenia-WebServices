@@ -2,7 +2,7 @@
 
 # Xenia Web Services
 
-Xenia Web Services is a REST API that provides online and multiplayer functionality for the [Xenia](https://xenia.jp/) Xbox 360 emulator. It is used by [Xenia Canary Netplay](https://github.com/AdrianCassar/xenia-canary), a fork of Xenia Canary built to work with this API.
+Xenia Web Services is a REST API that provides online and multiplayer functionality for the [Xenia](https://xenia.jp/) Xbox 360 emulator. It is used by [Xenia Canary Netplay](https://github.com/Davuksl/xenia-canary), a fork of Xenia Canary built to work with this API.
 
 It has been designed and developed specifically for Xenia, and does not represent or resemble any first-party Xbox API.
 
@@ -31,7 +31,7 @@ Contributions are welcome - feel free to report issues or submit pull requests.
 1. Clone the repository, including submodules (required for title storage):
 
    ```bash
-   git clone --recurse-submodules https://github.com/AdrianCassar/Xenia-WebServices.git
+   git clone --recurse-submodules https://github.com/Davuksl/Xenia-WebServices.git
    ```
 
 2. Copy [.env.template](.env.template) to `.env` and adjust it if needed (see [Configuration](#configuration)).
