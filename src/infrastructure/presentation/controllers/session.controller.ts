@@ -8,11 +8,12 @@ import {
   ForbiddenException,
   HttpStatus,
   ConsoleLogger,
+  BadRequestException,
 } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
 import TitleId from 'src/domain/value-objects/TitleId';
-import { Body, Post, Req, Res } from '@nestjs/common/decorators';
+import { Body, Post, Req, Res } from '@nestjs/common';
 import { CreateSessionRequest } from '../requests/CreateSessionRequest';
 import { CreateSessionCommand } from 'src/application/commands/CreateSessionCommand';
 import SessionId from 'src/domain/value-objects/SessionId';
@@ -45,12 +46,7 @@ import { FindPlayerQuery } from 'src/application/queries/FindPlayerQuery';
 import { Request, Response } from 'express';
 import { mkdir, stat, writeFile } from 'fs/promises';
 import { join } from 'path';
-import { existsSync, readFileSync, createReadStream } from 'fs';
-import { UpdateLeaderboardCommand } from 'src/application/commands/UpdateLeaderboardCommand';
-import LeaderboardId from 'src/domain/value-objects/LeaderboardId';
-import { WriteStatsRequest } from '../requests/WriteStatsRequest';
-import PropertyId from 'src/domain/value-objects/PropertyId';
-import { LeaderboardUpdateProps } from 'src/domain/aggregates/Leaderboard';
+import { existsSync, createReadStream } from 'fs';
 import { MigrateSessionCommand } from 'src/application/commands/MigrateSessionCommand';
 import { MigrateSessionRequest } from '../requests/MigrateSessionRequest';
 import { RealIP } from 'nestjs-real-ip';
@@ -60,8 +56,17 @@ import { UpdatePlayerCommand } from 'src/application/commands/UpdatePlayerComman
 import { GetTitleSessionsQuery } from 'src/application/queries/GetTitleSessionsQuery';
 import SessionDetailsPresentationMapper from '../mappers/SessionDetailsPresentationMapper';
 import { PreJoinRequest } from '../requests/PreJoinRequest';
-import Property, { X_USER_DATA_TYPE } from 'src/domain/value-objects/Property';
+import Property, {
+  X_USER_DATA_TYPE,
+  XProperty,
+} from 'src/domain/value-objects/Property';
 import { StateFlags } from 'src/domain/value-objects/StateFlag';
+import {
+  MatchmakingQuery,
+  XboxLiveSubmissionProjectXML,
+} from 'src/domain/value-objects/XLast';
+import { WriteStatsDto } from 'src/infrastructure/persistence/dtos/WriteStatsDto';
+import { WriteStatsCommand } from 'src/application/commands/WriteStatsCommand';
 
 @ApiTags('Sessions')
 @Controller('/title/:titleId/sessions')
@@ -122,6 +127,7 @@ export class SessionController {
           request.privateSlotsCount,
           new MacAddress(request.macAddress),
           request.port,
+          request.xlast_src,
         ),
       );
 
@@ -173,7 +179,7 @@ export class SessionController {
 
   @Get('/:sessionId')
   @ApiParam({ name: 'titleId', example: '4D5307E6' })
-  @ApiParam({ name: 'sessionId', example: 'AE00000000000000' })
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
   async getSession(
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
@@ -191,7 +197,7 @@ export class SessionController {
 
   @Post('/:sessionId/migrate')
   @ApiParam({ name: 'titleId', example: '4D5307E6' })
-  @ApiParam({ name: 'sessionId', example: 'AE00000000000000' })
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
   async migrateSession(
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
@@ -216,6 +222,10 @@ export class SessionController {
       ),
     );
 
+    if (!newSession) {
+      throw new NotFoundException(`Session ${sessionId} was not found.`);
+    }
+
     if (request.xuid) {
       const player: Player = await this.queryBus.execute(
         new GetPlayerQuery(new Xuid(request.xuid)),
@@ -239,7 +249,7 @@ export class SessionController {
 
   @Delete('/:sessionId')
   @ApiParam({ name: 'titleId', example: '4D5307E6' })
-  @ApiParam({ name: 'sessionId', example: 'AE00000000000000' })
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
   async deleteSession(
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
@@ -294,7 +304,7 @@ export class SessionController {
 
   @Get('/:sessionId/details')
   @ApiParam({ name: 'titleId', example: '4D5307E6' })
-  @ApiParam({ name: 'sessionId', example: 'AE00000000000000' })
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
   async getSessionDetails(
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
@@ -327,7 +337,7 @@ export class SessionController {
 
   @Get('/:sessionId/arbitration')
   @ApiParam({ name: 'titleId', example: '4D5307E6' })
-  @ApiParam({ name: 'sessionId', example: 'AE00000000000000' })
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
   async getSessionArbitration(
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
@@ -348,7 +358,7 @@ export class SessionController {
       }),
     );
 
-    const machinePlayers = {};
+    const machinePlayers: Record<string, Player[]> = {};
 
     players
       .filter((player) => player != undefined)
@@ -379,7 +389,7 @@ export class SessionController {
 
   @Post('/:sessionId/modify')
   @ApiParam({ name: 'titleId', example: '4D5307E6' })
-  @ApiParam({ name: 'sessionId', example: 'AE00000000000000' })
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
   async modifySession(
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
@@ -431,7 +441,7 @@ export class SessionController {
 
   @Post('/:sessionId/join')
   @ApiParam({ name: 'titleId', example: '4D5307E6' })
-  @ApiParam({ name: 'sessionId', example: 'AE00000000000000' })
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
   async joinSession(
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
@@ -478,7 +488,7 @@ export class SessionController {
 
   @Post('/:sessionId/prejoin')
   @ApiParam({ name: 'titleId', example: '4D5307E6' })
-  @ApiParam({ name: 'sessionId', example: 'AE00000000000000' })
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
   async preJoin(
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
@@ -505,7 +515,7 @@ export class SessionController {
 
   @Post('/:sessionId/leave')
   @ApiParam({ name: 'titleId', example: '4D5307E6' })
-  @ApiParam({ name: 'sessionId', example: 'AE00000000000000' })
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
   async leaveSession(
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
@@ -557,33 +567,42 @@ export class SessionController {
     @Param('titleId') titleId: string,
     @Body() request: SessionSearchRequest,
   ) {
-    let sessions: Array<Session> = await this.queryBus.execute(
+    const sessions: Array<Session> = await this.queryBus.execute(
       new SessionSearchQuery(
         new TitleId(titleId),
+        request.searcher_xuid ? new Xuid(request.searcher_xuid) : undefined,
         request.searchIndex,
         request.resultsCount,
         request.numUsers,
+        request.filters,
       ),
     );
-
-    // It would be more efficient if we could filter the query itself.
-    sessions = sessions.filter((session) => {
-      return session.getHostXUID.value != request.searcher_xuid;
-    });
 
     return sessions.map(this.sessionMapper.mapToPresentationModel);
   }
 
+  private validateQosPath(titleId: string, sessionId: string): SessionId {
+    if (!TitleId.isValidValue(titleId)) {
+      throw new BadRequestException(`Invalid title id ${titleId}.`);
+    }
+
+    try {
+      return new SessionId(sessionId);
+    } catch {
+      throw new BadRequestException(`Invalid session id ${sessionId}.`);
+    }
+  }
+
   @Post('/:sessionId/qos')
   @ApiParam({ name: 'titleId', example: '4D5307E6' })
-  @ApiParam({ name: 'sessionId', example: 'AE00000000000000' })
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
   async qosUpload(
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
     @Req() req: RawBodyRequest<Request>,
   ) {
     // Systemlink session documents aren't stored on the backend.
-    const session_id: SessionId = new SessionId(sessionId);
+    const session_id: SessionId = this.validateQosPath(titleId, sessionId);
 
     const qosPath = join(process.cwd(), 'qos', titleId, sessionId);
 
@@ -600,12 +619,14 @@ export class SessionController {
 
   @Get('/:sessionId/qos')
   @ApiParam({ name: 'titleId', example: '4D5307E6' })
-  @ApiParam({ name: 'sessionId', example: 'AE00000000000000' })
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
   async qosDownload(
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
     @Res() res: Response,
   ) {
+    this.validateQosPath(titleId, sessionId);
+
     const path = join(process.cwd(), 'qos', titleId, sessionId);
 
     if (!existsSync(path)) {
@@ -627,7 +648,7 @@ export class SessionController {
 
   @Post('/:sessionId/context')
   @ApiParam({ name: 'titleId', example: '4D5307E6' })
-  @ApiParam({ name: 'sessionId', example: 'AE00000000000000' })
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
   async sessionContextSet(
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
@@ -648,7 +669,7 @@ export class SessionController {
 
   @Get('/:sessionId/context')
   @ApiParam({ name: 'titleId', example: '4D5307E6' })
-  @ApiParam({ name: 'sessionId', example: 'AE00000000000000' })
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
   async sessionContextGet(
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
@@ -668,7 +689,7 @@ export class SessionController {
 
   @Post('/:sessionId/properties')
   @ApiParam({ name: 'titleId', example: '4D5307E6' })
-  @ApiParam({ name: 'sessionId', example: 'AE00000000000000' })
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
   async sessionPropertySet(
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
@@ -713,7 +734,7 @@ export class SessionController {
       session.PrettyPrintPropertiesAndContextsUpdateTable(properties, contexts);
     }
 
-    const context_session: Session = await this.commandBus.execute(
+    await this.commandBus.execute(
       new AddSessionContextCommand(
         new TitleId(titleId),
         new SessionId(sessionId),
@@ -734,7 +755,7 @@ export class SessionController {
 
   @Get('/:sessionId/properties')
   @ApiParam({ name: 'titleId', example: '4D5307E6' })
-  @ApiParam({ name: 'sessionId', example: 'AE00000000000000' })
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
   async sessionPropertyGet(
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
@@ -752,68 +773,110 @@ export class SessionController {
     };
   }
 
-  @Post('/:sessionId/leaderboards')
+  @Get('/:sessionId/properties/:query_id')
   @ApiParam({ name: 'titleId', example: '4D5307E6' })
-  @ApiParam({ name: 'sessionId', example: 'AE00000000000000' })
-  async postLeaderboards(
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
+  async getSessionProperty(
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
-    @Body() request: WriteStatsRequest,
-  ) {
-    this.logger.verbose(
-      '\n' + JSON.stringify({ request: JSON.stringify(request) }),
+    @Param('query_id') query_id: number,
+  ): Promise<SessionPropertyResponse> {
+    const session: Session = await this.queryBus.execute(
+      new GetSessionQuery(new TitleId(titleId), new SessionId(sessionId)),
     );
 
-    const statsConfigPath = join(
-      process.cwd(),
-      './src/titles',
-      titleId.toUpperCase(),
-      'stats.json',
-    );
-
-    if (!existsSync(statsConfigPath)) {
-      this.logger.warn(
-        `No stats config found for title ${titleId}, unable to save stats.`,
-      );
-
-      return;
+    if (!session) {
+      throw new NotFoundException(`Session ${sessionId} was not found.`);
     }
 
-    const propertyMappings = JSON.parse(
-      readFileSync(statsConfigPath, 'utf8'),
-    ).properties;
+    const xlast_src: XboxLiveSubmissionProjectXML = session.GetXLastSource();
+    let ordered_properties: Array<string> = new Array<string>();
+    let ordered: boolean = false;
 
-    await Promise.all(
-      Object.entries(request.leaderboards).map(
-        async ([leaderboardId, leaderboard]) => {
-          const stats: LeaderboardUpdateProps['stats'] = {};
-          Object.entries(leaderboard.stats).forEach(([propId, stat]) => {
-            const propertyMapping =
-              propertyMappings[new PropertyId(propId).toString()];
+    if (xlast_src) {
+      const query: MatchmakingQuery =
+        xlast_src.XboxLiveSubmissionProject?.GameConfigProject?.Matchmaking?.Queries?.Query?.find(
+          (query) => query.id == query_id,
+        );
 
-            if (!propertyMapping) {
-              this.logger.warn('UNKNOWN STAT ID FOR PROPERTY ' + propId);
-              return;
-            }
+      if (query && query.Returns) {
+        ordered = true;
 
-            const statId = propertyMapping.statId;
+        const session_properties: Array<Property> = session.propertiesComplete;
 
-            stats[`${statId}`] = {
-              ...stat,
-              method: propertyMapping.method,
-            };
-          });
-
-          return await this.commandBus.execute(
-            new UpdateLeaderboardCommand(
-              new LeaderboardId(leaderboardId),
-              new TitleId(titleId),
-              new Xuid(request.xuid),
-              stats,
-            ),
+        query.Returns.Return.forEach((property) => {
+          const return_property: Property = session_properties.find(
+            (session_property) =>
+              session_property.getID() === <XProperty>property.id,
           );
-        },
-      ),
-    );
+
+          if (return_property) {
+            ordered_properties.push(return_property.toString());
+          } else {
+            this.logger.error(
+              `Missing property in returns: ${property.id.toString(16).toUpperCase().padEnd(8, '0')}`,
+            );
+          }
+        });
+
+        // System Properties
+        // Add system properties last to maintain order.
+        const puid_exists = query.Returns.Return.find(
+          (property) => <XProperty>property.id === XProperty.GAMER_PUID,
+        );
+        const host_name_exists = query.Returns.Return.find(
+          (property) => <XProperty>property.id === XProperty.GAMER_HOSTNAME,
+        );
+
+        if (!puid_exists) {
+          const PUID: Property = session_properties.find(
+            (session_property) =>
+              session_property.getID() === <XProperty>XProperty.GAMER_PUID,
+          );
+
+          if (PUID) {
+            ordered_properties.push(PUID.toString());
+          }
+        }
+
+        if (!host_name_exists) {
+          const HostName: Property = session_properties.find(
+            (session_property) =>
+              session_property.getID() === <XProperty>XProperty.GAMER_HOSTNAME,
+          );
+
+          if (HostName) {
+            ordered_properties.push(HostName.toString());
+          }
+        }
+      }
+    }
+
+    if (!ordered) {
+      ordered_properties = session.propertiesStringArray;
+    }
+
+    return {
+      properties: ordered_properties,
+    };
+  }
+
+  @Post('/:sessionId/leaderboards')
+  @ApiParam({ name: 'titleId', example: '4D5307E6' })
+  @ApiParam({ name: 'sessionId', example: '8000000000000000' })
+  async writeStats(
+    @Param('titleId') titleId: string,
+    @Param('sessionId') sessionId: string,
+    @Body() stats: WriteStatsDto,
+  ) {
+    if (!stats.title_id) {
+      stats.title_id = titleId;
+    }
+
+    if (!Array.isArray(stats.views)) {
+      throw new BadRequestException('Missing stats views.');
+    }
+
+    return await this.commandBus.execute(new WriteStatsCommand(stats));
   }
 }

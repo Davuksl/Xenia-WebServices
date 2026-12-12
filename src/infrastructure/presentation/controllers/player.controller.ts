@@ -3,6 +3,7 @@ import {
   Post,
   Body,
   NotFoundException,
+  BadRequestException,
   ConsoleLogger,
   Get,
 } from '@nestjs/common';
@@ -25,7 +26,6 @@ import { PresenceRequest } from '../requests/PresenceRequest';
 import { PresencesUpdateRequest } from '../requests/PresenceUpdateRequest';
 import Player, { getUserSettingsTable } from 'src/domain/aggregates/Player';
 import { GetPlayersQuery } from 'src/application/queries/GetPlayersQuery';
-import _ from 'lodash';
 import { FindUserInfo, FindUsersInfo } from '../responses/FindUserInfo';
 import { FindUsersInfoRequest } from '../requests/FindUsersInfoRequest';
 import { GetPlayerQuery } from 'src/application/queries/GetPlayerQuery';
@@ -95,6 +95,10 @@ export class PlayerController {
   ): Promise<PlayerResponse> {
     // this.logger.verbose('\n' + JSON.stringify(request, null, 2));
 
+    if (!request?.hostAddress) {
+      throw new BadRequestException('hostAddress is required.');
+    }
+
     const player = await this.queryBus.execute(
       new FindPlayerQuery(new IpAddress(request.hostAddress)),
     );
@@ -154,7 +158,7 @@ export class PlayerController {
     });
 
     // Remove undefined xuids from array
-    xuids = _.compact(xuids);
+    xuids = xuids.filter(Boolean);
 
     const players: Array<Player> = await this.queryBus.execute(
       new GetPlayersQuery(xuids),
@@ -271,7 +275,7 @@ export class PlayerController {
 
       player.updateSettings(user_settings);
 
-      const updated_player: Player = await this.commandBus.execute(
+      await this.commandBus.execute(
         new UpdatePlayerCommand(player.xuid, player),
       );
     }

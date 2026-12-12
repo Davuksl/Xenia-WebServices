@@ -1,7 +1,14 @@
+import InvalidValueError from '../InvalidValueError';
 import { TinyTypeOf } from 'tiny-types';
 import { X_USER_DATA_TYPE, kPropertyScopeMask } from './Property';
 
 export const kTitleSpecificMask = 0x3f00;
+
+const XSettingHeaderSize: number = 24;
+
+export const DashboardID = 'FFFE07D1';
+
+export const DefaultGamerpicKey = 'FFFE07D10002000200010002';
 
 export enum XUserSetting {
   XPROFILE_PERMISSIONS = 0x10040000,
@@ -283,7 +290,11 @@ export default class UserSetting extends TinyTypeOf<string>() {
 
     // Check if base64 is valid
     if (this.buffer.toString('base64') !== base64) {
-      throw new Error('Invalid base64');
+      throw new InvalidValueError('Invalid base64');
+    }
+
+    if (this.buffer.length < XSettingHeaderSize) {
+      throw new InvalidValueError('Invalid setting size');
     }
 
     this.id = this.buffer.readInt32BE(0);
@@ -399,14 +410,14 @@ export default class UserSetting extends TinyTypeOf<string>() {
       }
       case X_USER_DATA_TYPE.INT32: {
         return this.getData()
-          .readUInt32BE()
+          .readInt32BE()
           .toString(16)
           .padStart(8, '0')
           .toUpperCase();
       }
       case X_USER_DATA_TYPE.INT64: {
         return this.getData()
-          .readBigUInt64BE()
+          .readBigInt64BE()
           .toString(16)
           .padStart(16, '0')
           .toUpperCase();

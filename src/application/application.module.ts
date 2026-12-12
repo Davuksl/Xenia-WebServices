@@ -4,8 +4,8 @@ import { MongooseModule } from '@nestjs/mongoose';
 import {
   Session,
   SessionSchema,
-} from 'src/infrastructure/persistance/models/SessionSchema';
-import { PersistanceModule } from 'src/infrastructure/persistance/persistance.module';
+} from 'src/infrastructure/persistence/models/SessionSchema';
+import { PersistenceModule } from 'src/infrastructure/persistence/persistence.module';
 import { CreatePlayerCommandHandler } from './commandHandlers/CreatePlayerCommandHandler';
 import { CreateSessionCommandHandler } from './commandHandlers/CreateSessionCommandHandler';
 import { AddSessionContextCommandHandler } from './commandHandlers/AddSessionContextCommandHandler';
@@ -20,9 +20,10 @@ import { MigrateSessionCommandHandler } from './commandHandlers/MigrateSessionCo
 import { ModifySessionCommandHandler } from './commandHandlers/ModifySessionCommandHandler';
 import { SetPlayerSessionIdCommandHandler } from './commandHandlers/SetPlayerSessionIdCommandHandler';
 import { UpdateLeaderboardCommandHandler } from './commandHandlers/UpdateLeaderboardCommandHandler';
-import { FindLeaderboardsQueryHandler } from './queryHandlers/FindLeaderboardsQueryHandler';
+import { ReadLeaderboardsQueryHandler } from './queryHandlers/ReadLeaderboardsQueryHandler';
+import { EnumerateLeaderboardsQueryHandler } from './queryHandlers/EnumerateLeaderboardsQueryHandler';
+import { EstimateRankQueryHandler } from './queryHandlers/EstimateRankQueryHandler';
 import { FindPlayerQueryHandler } from './queryHandlers/FindPlayerQueryHandler';
-import { FindPlayerSessionQueryHandler } from './queryHandlers/FindPlayerSessionQueryHandler';
 import { GetPlayerQueryHandler } from './queryHandlers/GetPlayerQueryHandler';
 import { GetSessionsQueryHandler } from './queryHandlers/GetSessionQueryHandler';
 import { SessionSearchQueryHandler } from './queryHandlers/SessionSearchQueryHandler';
@@ -37,16 +38,18 @@ import { XStorageDeleteCommandHandler } from './commandHandlers/XStorageDeleteCo
 import { XStorageBuildServerPathCommandHandler } from './commandHandlers/XStorageBuildServerPathCommandHandler';
 import { GetTitleSessionsQueryHandler } from './queryHandlers/GetTitleSessionsQueryHandler';
 import { DeleteMyProfilesQueryHandler } from './queryHandlers/DeleteAllMyProfilesQueryHandler';
+import { WriteStatsCommandHandler } from './commandHandlers/WriteStatsCommandHandler';
 
 export const queryHandlers = [
   GetSessionsQueryHandler,
   SessionSearchQueryHandler,
   FindPlayerQueryHandler,
-  FindPlayerSessionQueryHandler,
   GetPlayerQueryHandler,
   GetPlayersQueryHandler,
   UpdatePlayerCommandHandler,
-  FindLeaderboardsQueryHandler,
+  ReadLeaderboardsQueryHandler,
+  EnumerateLeaderboardsQueryHandler,
+  EstimateRankQueryHandler,
   GetPlayerGamertagQueryHandler,
   XStorageDeleteCommandHandler,
   XStorageUploadCommandHandler,
@@ -71,12 +74,13 @@ export const commandHandlers = [
   AddSessionPropertyCommandHandler,
   AggregateSessionCommandHandler,
   ProcessClientAddressCommandHandler,
+  WriteStatsCommandHandler,
 ];
 
 @Module({
   imports: [
     CqrsModule,
-    PersistanceModule,
+    PersistenceModule,
     MongooseModule.forFeature([{ name: Session.name, schema: SessionSchema }]),
   ],
   providers: [...queryHandlers, ...commandHandlers],

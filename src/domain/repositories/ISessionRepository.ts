@@ -8,8 +8,11 @@ import Xuid from '../value-objects/Xuid';
 export default interface ISessionRepository {
   findAdvertisedSessions: (
     titleId: TitleId,
+    searcher_xuid: Xuid | undefined,
     resultsCount: number,
     numUsers: number,
+    query_id: number,
+    filters: Array<string>,
   ) => Promise<Session[]>;
   findAllAdvertisedSessions: () => Promise<Session[]>;
   findSession: (
@@ -20,7 +23,6 @@ export default interface ISessionRepository {
     hostAddress: IpAddress,
     macAddress: MacAddress,
   ) => Promise<Session[]>;
-  findByPlayer: (xuid: Xuid) => Promise<Session>;
   findTitleSessions: (titleId: TitleId) => Promise<Session[]>;
   deleteSessions: (sessions: Session[]) => Promise<void>;
   save: (session: Session) => Promise<void>;
