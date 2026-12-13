@@ -28,6 +28,10 @@ export class CreateSessionCommandHandler implements ICommandHandler<CreateSessio
       macAddress: command.macAddress,
       port: command.port,
       xlast_src: command.xlast_src,
+      // Relay support
+      relayIp: command.relayIp,
+      relayPort: command.relayPort,
+      relayToken: command.relayToken,
     });
 
     await this.repository.save(session);

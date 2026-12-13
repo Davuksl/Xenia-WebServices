@@ -18,6 +18,10 @@ export default class SessionPresentationMapper {
       filledPublicSlotsCount: session.filledPublicSlots,
       filledPrivateSlotsCount: session.filledPrivateSlots,
       port: session.port,
+      // Relay support
+      relayIp: session.relayIp,
+      relayPort: session.relayPort,
+      relayToken: session.relayToken,
     };
   }
 }

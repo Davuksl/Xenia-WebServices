@@ -34,6 +34,11 @@ interface SessionProps {
   migration?: SessionId;
   xlast_src?: string;
   createdAt?: Date;
+
+  // Relay support for P2P fallback
+  relayIp?: string;
+  relayPort?: number;
+  relayToken?: string;
 }
 
 interface CreateProps {
@@ -387,6 +392,19 @@ export default class Session {
 
   get createdAt() {
     return this.props.createdAt;
+  }
+
+  // Relay support
+  get relayIp() {
+    return this.props.relayIp;
+  }
+
+  get relayPort() {
+    return this.props.relayPort;
+  }
+
+  get relayToken() {
+    return this.props.relayToken;
   }
 
   GetXLastSource(): XboxLiveSubmissionProjectXML {

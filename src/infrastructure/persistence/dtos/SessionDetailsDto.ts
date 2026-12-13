@@ -14,4 +14,9 @@ export interface SessionDetailsDto {
   openPrivateSlotsCount: number;
   filledPublicSlotsCount: number;
   filledPrivateSlotsCount: number;
+
+  // Relay support for P2P fallback
+  relayIp?: string;
+  relayPort?: number;
+  relayToken?: string;
 }

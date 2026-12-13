@@ -20,5 +20,9 @@ export class CreateSessionCommand {
     public readonly macAddress: MacAddress,
     public readonly port: number,
     public readonly xlast_src: string,
+    // Relay support
+    public readonly relayIp?: string,
+    public readonly relayPort?: number,
+    public readonly relayToken?: string,
   ) {}
 }

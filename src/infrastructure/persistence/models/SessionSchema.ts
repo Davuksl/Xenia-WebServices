@@ -46,6 +46,14 @@ export class Session {
   @Prop({ type: Date, required: false })
   createdAt?: Date;
 
+  // Relay support for P2P fallback
+  @Prop({ required: false })
+  relayIp?: string;
+  @Prop({ required: false })
+  relayPort?: number;
+  @Prop({ required: false })
+  relayToken?: string;
+
   // How long until Mongodb will automatically delete the document from the collection.
   // Mongodb will check every minute.
   @Prop({

@@ -128,6 +128,10 @@ export class SessionController {
           new MacAddress(request.macAddress),
           request.port,
           request.xlast_src,
+          // Relay support
+          request.relayIp,
+          request.relayPort,
+          request.relayToken,
         ),
       );
 

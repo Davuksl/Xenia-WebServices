@@ -54,6 +54,10 @@ export default class SessionDomainMapper {
         : undefined,
       xlast_src: session?.xlast_src,
       createdAt: session.createdAt,
+      // Relay support
+      relayIp: session.relayIp,
+      relayPort: session.relayPort,
+      relayToken: session.relayToken,
     });
   }
 }

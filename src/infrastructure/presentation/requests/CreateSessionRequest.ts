@@ -11,4 +11,8 @@ export interface CreateSessionRequest {
   macAddress: string;
   port: number;
   xlast_src?: string;
+  // Relay support
+  relayIp?: string;
+  relayPort?: number;
+  relayToken?: string;
 }

@@ -29,6 +29,10 @@ export default class SessionPersistenceMapper {
       properties: properties,
       migration: session.migration ? session.migration.value : undefined,
       xlast_src: session.xlast_src ? session.xlast_src : undefined,
+      // Relay support
+      relayIp: session.relayIp,
+      relayPort: session.relayPort,
+      relayToken: session.relayToken,
       updatedAt,
     };
   }
