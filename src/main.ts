@@ -28,9 +28,9 @@ async function bootstrap() {
 
   const SSL_enabled = envs.SSL == 'true';
   const Swagger_enabled = envs.swagger_API == 'true';
-  const Heroku_Nginx_enabled = envs.heroku_nginx == 'true';
-  const Nginx_enabled = envs.nginx == 'true';
-  const XStorage_enabled = envs.xstorage == 'true';
+  const Heroku_Nginx_enabled = envs.HEROKU_NGINX == 'true';
+  const Nginx_enabled = envs.NGINX == 'true';
+  const XStorage_enabled = envs.XSTORAGE == 'true';
 
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
 
@@ -110,13 +110,16 @@ async function bootstrap() {
   }
 
   logger.debug(``);
-  logger.debug(`Swagger API:\t ${Swagger_enabled ? 'Enabled' : 'Disabled'}`);
-  logger.debug(`SSL:\t\t ${SSL_enabled ? 'Enabled' : 'Disabled'}`);
-  logger.debug(`Nginx:\t\t ${Nginx_enabled ? 'Enabled' : 'Disabled'}`);
-  logger.debug(
-    `Heroku & Nginx:\t ${Heroku_Nginx_enabled ? 'Enabled' : 'Disabled'}`,
-  );
-  logger.debug(`XStorage:\t\t ${XStorage_enabled ? 'Enabled' : 'Disabled'}`);
+  const features: [string, boolean][] = [
+    ['Swagger API', Swagger_enabled],
+    ['SSL', SSL_enabled],
+    ['Nginx', Nginx_enabled],
+    ['Heroku & Nginx', Heroku_Nginx_enabled],
+    ['XStorage', XStorage_enabled],
+  ];
+  for (const [name, enabled] of features) {
+    logger.debug(`${`${name}:`.padEnd(16)}${enabled ? 'Enabled' : 'Disabled'}`);
+  }
   logger.debug(``);
   logger.debug(`Application is running on: ${await app.getUrl()}`);
 }
