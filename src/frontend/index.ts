@@ -49,8 +49,14 @@ function updateMetadata(metadata: SessionsMetadata): void {
   const Build_Commit = metadata.HEROKU_BUILD_COMMIT;
   const Released_At = metadata.HEROKU_RELEASE_CREATED_AT;
 
-  if (!serverStartTime && metadata.START_TIME) {
-    serverStartTime = new Date(metadata.START_TIME);
+  // ALWAYS update serverStartTime from metadata on every refresh
+  // This handles server restarts - the server's START_TIME will change
+  if (metadata.START_TIME) {
+    const newStartTime = new Date(metadata.START_TIME);
+    // Only update if it actually changed (server restart)
+    if (!serverStartTime || serverStartTime.getTime() !== newStartTime.getTime()) {
+      serverStartTime = newStartTime;
+    }
     updateUptime();
   }
 
