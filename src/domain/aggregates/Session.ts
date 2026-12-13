@@ -55,6 +55,11 @@ interface CreateProps {
   privateSlotsCount: number;
   port: number;
   xlast_src: string;
+
+  // Relay support for P2P fallback
+  relayIp?: string;
+  relayPort?: number;
+  relayToken?: string;
 }
 
 interface ModifyProps {
