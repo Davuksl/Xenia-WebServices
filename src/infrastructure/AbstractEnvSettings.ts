@@ -1,5 +1,13 @@
 import { Injectable } from '@nestjs/common';
 
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const infoPath = join(__dirname, '..', 'build-info.json');
+const build: { commit?: string; builtAt?: string } = existsSync(infoPath)
+  ? JSON.parse(readFileSync(infoPath, 'utf8'))
+  : {};
+
 @Injectable()
 export default abstract class AbstractEnvSettings<T> {
   protected getFullConfig() {
@@ -16,8 +24,10 @@ export default abstract class AbstractEnvSettings<T> {
         NGINX: process.env.NGINX || 'false',
         HEROKU_NGINX: process.env.HEROKU_NGINX || 'false',
         XSTORAGE: process.env.XSTORAGE || 'false',
-        HEROKU_RELEASE_CREATED_AT: process.env.HEROKU_RELEASE_CREATED_AT,
-        HEROKU_BUILD_COMMIT: process.env.HEROKU_BUILD_COMMIT,
+        HEROKU_RELEASE_CREATED_AT:
+          process.env.HEROKU_RELEASE_CREATED_AT || build.builtAt,
+        HEROKU_BUILD_COMMIT:
+          process.env.RENDER_GIT_COMMIT || process.env.HEROKU_BUILD_COMMIT || build.commit,
         START_TIME: new Date().toISOString(),
       },
     };

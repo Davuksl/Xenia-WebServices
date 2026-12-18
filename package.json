@@ -11,6 +11,7 @@
   "scripts": {
     "heroku-prebuild": "git clone --branch main https://github.com/Davuksl/TitleManagedStorageArchiveXbox360.git ./src/xstorage/title",
     "build": "npm run build:frontend && nest build",
+    "postbuild": "node scripts/build-info.cjs",
     "build:frontend": "tsc -p src/frontend",
     "watch:frontend": "tsc -p src/frontend --watch",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
