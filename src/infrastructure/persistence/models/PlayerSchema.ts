@@ -17,6 +17,8 @@ export class Player {
   hostAddress: string;
   @Prop({ required: true })
   macAddress: string;
+  @Prop({ type: String })
+  steamId?: string;
   @Prop({ required: true })
   port: number;
   @Prop()

@@ -26,6 +26,7 @@ export class CreateSessionCommandHandler implements ICommandHandler<CreateSessio
       publicSlotsCount: command.publicSlotsCount,
       privateSlotsCount: command.privateSlotsCount,
       macAddress: command.macAddress,
+      steamId: command.steamId,
       port: command.port,
       xlast_src: command.xlast_src,
       // Relay support

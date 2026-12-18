@@ -40,6 +40,7 @@ export class MigrateSessionCommandHandler implements ICommandHandler<MigrateSess
       xuid: command.xuid,
       hostAddress: command.hostAddress,
       macAddress: command.macAddress,
+      steamId: command.steamId,
       port: command.port,
     });
 

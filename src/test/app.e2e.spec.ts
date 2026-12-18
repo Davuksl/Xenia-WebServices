@@ -34,3 +34,71 @@ describe('App (e2e)', () => {
       .expect(404);
   });
 });
+
+it('renews only live host sessions and preserves Steam IDs and members', async () => {
+  const api = request(app.getHttpServer());
+  const host = {
+    xuid: '0009000000000001',
+    steamId: '76561198000000001',
+    hostAddress: '192.0.2.1',
+    macAddress: '002212345678',
+  };
+  const id = 'ae00000000000002';
+  const base = '/v1/title/584111F7/sessions';
+  const url = base + '/' + id;
+  await api
+    .post('/v1/players')
+    .send({ ...host, machineId: '0000000000000001', gamertag: 'Host' })
+    .expect(201);
+  const player = await api
+    .post('/v1/players/find')
+    .send({ hostAddress: host.hostAddress });
+  expect(player.body.steamId).toBe(host.steamId);
+  await api
+    .post(base)
+    .send({
+      ...host,
+      sessionId: id,
+      title: 'Minecraft',
+      mediaId: '12345678',
+      version: '1.0',
+      flags: 43,
+      publicSlotsCount: 8,
+      privateSlotsCount: 0,
+      port: 36000,
+    })
+    .expect(201);
+  expect((await api.get(url).expect(200)).body.steamId).toBe(host.steamId);
+  const { getConnectionToken } = await import('@nestjs/mongoose');
+  const db = app.get(getConnectionToken()).collection('sessions');
+  const players = { [host.xuid]: false, '0009000000000002': true };
+  const before = new Date(Date.now() - 25 * 60_000);
+  await db.updateOne({ id }, { $set: { players, updatedAt: before } });
+  const heartbeat = (xuid: string) =>
+    api.post(url + '/heartbeat').send({ xuid });
+  await heartbeat('0009000000000002').expect(403);
+  expect((await db.findOne({ id })).updatedAt).toEqual(before);
+  await heartbeat(host.xuid).expect(201);
+  const renewed = await db.findOne({ id });
+  expect(renewed.updatedAt.getTime()).toBeGreaterThan(before.getTime());
+  expect(renewed.players).toEqual(players);
+  const { ISessionRepositorySymbol } =
+    await import('src/domain/repositories/ISessionRepository');
+  const { default: TitleId } = await import('src/domain/value-objects/TitleId');
+  const { default: SessionId } =
+    await import('src/domain/value-objects/SessionId');
+  const repository = app.get(ISessionRepositorySymbol);
+  const snapshot = await repository.findSession(
+    new TitleId('584111F7'),
+    new SessionId(id),
+  );
+  await db.updateOne({ id }, { $set: { 'players.0009000000000003': false } });
+  expect(await repository.touch(snapshot)).toBe(true);
+  expect((await db.findOne({ id })).players['0009000000000003']).toBe(false);
+  await db.updateOne({ id }, { $set: { deleted: true } });
+  expect(await repository.touch(snapshot)).toBe(false);
+  await db.deleteOne({ id });
+  expect(await repository.touch(snapshot)).toBe(false);
+  await heartbeat(host.xuid).expect(404);
+  expect(await db.findOne({ id })).toBeNull();
+});

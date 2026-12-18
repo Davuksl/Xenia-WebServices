@@ -1,3 +1,4 @@
+import { parseSteamId } from '../requests/steamId';
 import {
   Controller,
   Post,
@@ -83,6 +84,7 @@ export class PlayerController {
         new MacAddress(request.macAddress),
         request.gamertag ? new Gamertag(request.gamertag) : undefined,
         request.settings ? user_settings : undefined,
+        parseSteamId(request.steamId),
       ),
     );
 
@@ -113,6 +115,7 @@ export class PlayerController {
       hostAddress: player.hostAddress.value,
       machineId: player.machineId.value,
       port: player.port,
+      steamId: player.steamId,
       macAddress: player.macAddress.value,
       sessionId: player.sessionId.value,
     };

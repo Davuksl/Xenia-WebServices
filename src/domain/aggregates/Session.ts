@@ -24,6 +24,7 @@ interface SessionProps {
   flags: SessionFlags;
   hostAddress: IpAddress;
   macAddress: MacAddress;
+  steamId?: string;
   publicSlotsCount: number;
   privateSlotsCount: number;
   port: number;
@@ -51,6 +52,7 @@ interface CreateProps {
   flags: SessionFlags;
   hostAddress: IpAddress;
   macAddress: MacAddress;
+  steamId?: string;
   publicSlotsCount: number;
   privateSlotsCount: number;
   port: number;
@@ -73,6 +75,7 @@ interface CreateMigrationProps {
   xuid: Xuid;
   hostAddress: IpAddress;
   macAddress: MacAddress;
+  steamId?: string;
   port: number;
 }
 
@@ -156,6 +159,7 @@ export default class Session {
       xuid: props.xuid,
       hostAddress: props.hostAddress,
       macAddress: props.macAddress,
+      steamId: props.steamId,
       port: props.port,
       deleted: false,
     });
@@ -361,6 +365,10 @@ export default class Session {
 
   get isfull() {
     return this.availablePublicSlots == 0 && this.availablePrivateSlots == 0;
+  }
+
+  get steamId() {
+    return this.props.steamId;
   }
 
   get macAddress() {

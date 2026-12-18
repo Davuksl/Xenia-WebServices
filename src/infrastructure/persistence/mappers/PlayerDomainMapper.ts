@@ -94,6 +94,7 @@ export default class PlayerDomainMapper {
       gamertag: gamertag,
       settings: settings,
       hostAddress: hostAddress,
+      steamId: player?.steamId ?? undefined,
       macAddress: macAddress,
       machineId: machineId,
       port: port,

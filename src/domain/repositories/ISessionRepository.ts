@@ -26,6 +26,7 @@ export default interface ISessionRepository {
   findTitleSessions: (titleId: TitleId) => Promise<Session[]>;
   deleteSessions: (sessions: Session[]) => Promise<void>;
   save: (session: Session) => Promise<void>;
+  touch: (session: Session) => Promise<boolean>;
 }
 
 export const ISessionRepositorySymbol = Symbol('ISessionRepository');

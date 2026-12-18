@@ -21,6 +21,7 @@ export default class SessionPersistenceMapper {
       publicSlotsCount: session.publicSlotsCount,
       privateSlotsCount: session.privateSlotsCount,
       advertised: session.flags.isAdvertised,
+      steamId: session.steamId ?? null,
       macAddress: session.macAddress.value,
       port: session.port,
       players: session.players,

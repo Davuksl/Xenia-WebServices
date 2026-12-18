@@ -24,5 +24,6 @@ export class CreateSessionCommand {
     public readonly relayIp?: string,
     public readonly relayPort?: number,
     public readonly relayToken?: string,
+    public readonly steamId?: string,
   ) {}
 }

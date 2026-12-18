@@ -7,6 +7,8 @@ export class MigrateSessionRequest {
   hostAddress: string;
   @ApiProperty()
   macAddress: string;
+  @ApiProperty({ required: false })
+  steamId?: string;
   @ApiProperty()
   port: number;
 }

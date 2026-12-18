@@ -28,6 +28,7 @@ export class CreatePlayerCommandHandler implements ICommandHandler<CreatePlayerC
         gamertag: command.gamertag,
         hostAddress: command.hostAddress,
         macAddress: command.macAddress,
+        steamId: command.steamId,
         machineId: command.machineId,
         settings: command.settings,
       }),

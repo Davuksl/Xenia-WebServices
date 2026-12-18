@@ -17,6 +17,7 @@ interface PlayerProps {
   settings?: Map<string, Array<UserSetting>>;
   hostAddress: IpAddress;
   macAddress: MacAddress;
+  steamId?: string;
   machineId: Xuid;
   port: number;
   sessionId?: SessionId;
@@ -31,6 +32,7 @@ interface CreateProps {
   settings: Map<string, Array<UserSetting>>;
   hostAddress: IpAddress;
   macAddress: MacAddress;
+  steamId?: string;
   machineId: Xuid;
 }
 
@@ -70,6 +72,7 @@ export default class Player {
     this.props.settings = player.settings;
     this.props.hostAddress = player.hostAddress;
     this.props.macAddress = player.macAddress;
+    this.props.steamId = player.steamId;
     this.props.machineId = player.machineId;
     this.props.port = player.port;
     this.props.sessionId = player.sessionId;
@@ -120,6 +123,10 @@ export default class Player {
 
   get machineId() {
     return this.props.machineId;
+  }
+
+  get steamId() {
+    return this.props.steamId;
   }
 
   get macAddress() {

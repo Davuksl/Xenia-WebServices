@@ -13,6 +13,7 @@ export default class PlayerPersistenceMapper {
       settings: base64_settings,
       hostAddress: player.hostAddress.value,
       machineId: player.machineId.value,
+      steamId: player.steamId ?? null,
       macAddress: player.macAddress.value,
       port: player.port,
       sessionId: player.sessionId?.value,

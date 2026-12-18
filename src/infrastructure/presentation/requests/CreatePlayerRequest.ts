@@ -11,6 +11,8 @@ export class CreatePlayerRequest {
   hostAddress: string;
   @ApiProperty()
   macAddress: string;
+  @ApiProperty({ required: false })
+  steamId?: string;
   @ApiProperty()
   settings: Map<string, Array<string>>;
 }

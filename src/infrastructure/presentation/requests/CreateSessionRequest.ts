@@ -9,6 +9,7 @@ export interface CreateSessionRequest {
   privateSlotsCount: number;
   hostAddress: string;
   macAddress: string;
+  steamId?: string;
   port: number;
   xlast_src?: string;
   // Relay support

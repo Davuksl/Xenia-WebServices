@@ -1,3 +1,4 @@
+import { parseSteamId } from '../requests/steamId';
 import {
   Controller,
   Get,
@@ -134,6 +135,7 @@ export class SessionController {
           request.relayIp,
           request.relayPort,
           request.relayToken,
+          parseSteamId(request.steamId),
         ),
       );
 
@@ -225,6 +227,7 @@ export class SessionController {
         new IpAddress(request.hostAddress),
         new MacAddress(request.macAddress),
         request.port,
+        parseSteamId(request.steamId),
       ),
     );
 
@@ -330,6 +333,7 @@ export class SessionController {
       flags: session.flags.value,
       hostAddress: session.hostAddress.value,
       port: session.port,
+      steamId: session.steamId,
       macAddress: session.macAddress.value,
       publicSlotsCount: session.publicSlotsCount,
       privateSlotsCount: session.privateSlotsCount,
@@ -683,12 +687,12 @@ export class SessionController {
       );
     }
 
-    await this.commandBus.execute(
-      new HeartbeatSessionCommand(
-        new TitleId(titleId),
-        new SessionId(sessionId),
-      ),
+    const renewed = await this.commandBus.execute(
+      new HeartbeatSessionCommand(session),
     );
+    if (!renewed) {
+      throw new NotFoundException(`Session ${sessionId} changed or was removed.`);
+    }
   }
 
   @Post('/:sessionId/context')

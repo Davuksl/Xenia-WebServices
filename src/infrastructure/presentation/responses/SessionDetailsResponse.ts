@@ -4,6 +4,7 @@ export interface SessionDetailsResponse {
   hostAddress: string;
   port: number;
   macAddress: string;
+  steamId?: string;
   publicSlotsCount: number;
   privateSlotsCount: number;
   openPublicSlotsCount: number;

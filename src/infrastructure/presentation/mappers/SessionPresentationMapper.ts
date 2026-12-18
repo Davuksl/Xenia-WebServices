@@ -11,6 +11,7 @@ export default class SessionPresentationMapper {
       flags: session.flags.value,
       hostAddress: session.hostAddress.value,
       macAddress: session.macAddress.value,
+      steamId: session.steamId,
       publicSlotsCount: session.publicSlotsCount,
       privateSlotsCount: session.privateSlotsCount,
       openPublicSlotsCount: session.availablePublicSlots,

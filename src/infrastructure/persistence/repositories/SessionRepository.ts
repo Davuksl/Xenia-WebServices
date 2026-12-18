@@ -30,6 +30,23 @@ export default class SessionRepository implements ISessionRepository {
     this.logger.setContext(SessionRepository.name);
   }
 
+  // A heartbeat must never recreate a removed lobby or overwrite a concurrent join.
+  public async touch(session: Session): Promise<boolean> {
+    const result = await this.SessionModel.updateOne(
+      {
+        id: session.id.value,
+        titleId: session.titleId.toString(),
+        deleted: false,
+        createdAt: session.createdAt ?? null,
+        xuid: session.xuid?.value ?? null,
+        // The effective host can also come from the PUID property.
+        properties: session.properties.map((property) => property.toString()),
+      },
+      { $currentDate: { updatedAt: true } },
+    );
+    return result.matchedCount === 1;
+  }
+
   public async save(session: Session) {
     await this.SessionModel.findOneAndUpdate(
       {

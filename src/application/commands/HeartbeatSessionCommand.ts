@@ -1,9 +1,5 @@
-import SessionId from 'src/domain/value-objects/SessionId';
-import TitleId from 'src/domain/value-objects/TitleId';
+import Session from 'src/domain/aggregates/Session';
 
 export class HeartbeatSessionCommand {
-  constructor(
-    public readonly titleId: TitleId,
-    public readonly sessionId: SessionId,
-  ) {}
+  constructor(public readonly session: Session) {}
 }

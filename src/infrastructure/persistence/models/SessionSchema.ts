@@ -21,6 +21,8 @@ export class Session {
   hostAddress: string;
   @Prop({ required: true })
   macAddress: string;
+  @Prop({ type: String })
+  steamId?: string;
   @Prop({ required: true })
   flags: number;
   @Prop({ required: true })

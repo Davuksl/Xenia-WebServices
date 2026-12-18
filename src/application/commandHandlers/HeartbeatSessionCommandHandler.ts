@@ -14,18 +14,6 @@ export class HeartbeatSessionCommandHandler implements ICommandHandler<Heartbeat
   ) {}
 
   async execute(command: HeartbeatSessionCommand) {
-    const session = await this.repository.findSession(
-      command.titleId,
-      command.sessionId,
-    );
-
-    if (!session || session.deleted) {
-      return undefined;
-    }
-
-    // Saving refreshes updatedAt, which resets the session's TTL.
-    await this.repository.save(session);
-
-    return session;
+    return this.repository.touch(command.session);
   }
 }
