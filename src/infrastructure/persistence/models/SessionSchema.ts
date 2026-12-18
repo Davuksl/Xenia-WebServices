@@ -25,6 +25,10 @@ export class Session {
   steamId?: string;
   @Prop({ type: String })
   ownerHash?: string;
+  @Prop({ type: Boolean })
+  shortLease?: boolean;
+  @Prop({ type: Date })
+  hostSeenAt?: Date;
   @Prop({ required: true })
   flags: number;
   @Prop({ required: true })

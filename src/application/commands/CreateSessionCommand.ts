@@ -26,5 +26,6 @@ export class CreateSessionCommand {
     public readonly relayToken?: string,
     public readonly steamId?: string,
     public readonly ownerHash?: string,
+    public readonly shortLease?: boolean,
   ) {}
 }

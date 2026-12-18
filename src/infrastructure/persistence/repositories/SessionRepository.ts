@@ -42,7 +42,7 @@ export default class SessionRepository implements ISessionRepository {
         // The effective host can also come from the PUID property.
         properties: session.properties.map((property) => property.toString()),
       },
-      { $currentDate: { updatedAt: true } },
+      { $currentDate: { updatedAt: true, hostSeenAt: true } },
     );
     return result.matchedCount === 1;
   }
@@ -61,6 +61,8 @@ export default class SessionRepository implements ISessionRepository {
         $setOnInsert: {
           createdAt: session.createdAt ?? new Date(),
           ownerHash: session.ownerHash,
+          shortLease: session.shortLease === true,
+          hostSeenAt: new Date(),
         },
       },
       {
@@ -143,7 +145,7 @@ export default class SessionRepository implements ISessionRepository {
       $expr: { $gt: [{ $size: { $objectToArray: '$context' } }, 0] },
       'properties.0': { $exists: true },
       advertised: true,
-      updatedAt: { $gte: this.visibilityCutoff() },
+      ...this.visibleHosts(),
       deleted: false,
       migration: undefined,
     });
@@ -455,10 +457,18 @@ export default class SessionRepository implements ISessionRepository {
     return sessions.slice(0, resultsCount);
   }
 
-  // Hosts renew every five minutes. Hide stale rows without deleting them,
-  // so a delayed heartbeat makes the session visible again.
-  private visibilityCutoff() {
-    return new Date(Date.now() - 15 * 60_000);
+  // Only a host renewal extends a lease. Guest joins and other writes
+  // can change updatedAt, so use it only for pre-lease records.
+  private visibleHosts() {
+    const now = Date.now();
+    const legacy = new Date(now - 7 * 60_000);
+    return {
+      $or: [
+        { shortLease: true, hostSeenAt: { $gte: new Date(now - 60_000) } },
+        { shortLease: { $ne: true }, hostSeenAt: { $gte: legacy } },
+        { hostSeenAt: { $exists: false }, updatedAt: { $gte: legacy } },
+      ],
+    };
   }
 
   public async findAllAdvertisedSessions() {
@@ -467,7 +477,7 @@ export default class SessionRepository implements ISessionRepository {
       $expr: { $gt: [{ $size: { $objectToArray: '$context' } }, 0] },
       'properties.0': { $exists: true },
       advertised: true,
-      updatedAt: { $gte: this.visibilityCutoff() },
+      ...this.visibleHosts(),
       deleted: false,
       migration: undefined,
     });
@@ -482,7 +492,7 @@ export default class SessionRepository implements ISessionRepository {
       $expr: { $gt: [{ $size: { $objectToArray: '$context' } }, 0] },
       'properties.0': { $exists: true },
       advertised: true,
-      updatedAt: { $gte: this.visibilityCutoff() },
+      ...this.visibleHosts(),
       deleted: false,
       migration: undefined,
     });

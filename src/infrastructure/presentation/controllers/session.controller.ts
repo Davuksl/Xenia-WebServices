@@ -92,6 +92,7 @@ export class SessionController {
     @Param('titleId') titleId: string,
     @Body() request: CreateSessionRequest,
     @Headers('x-xenia-lobby-key') key?: string,
+    @Headers('x-xenia-heartbeat') interval?: string,
   ) {
     const flags = new SessionFlags(request.flags);
 
@@ -142,6 +143,7 @@ export class SessionController {
           key && /^[0-9a-f]{64}$/.test(key)
             ? createHash('sha256').update(key).digest('hex')
             : undefined,
+          interval === '15',
         ),
       );
 

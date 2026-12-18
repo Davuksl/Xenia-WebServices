@@ -28,6 +28,7 @@ export class CreateSessionCommandHandler implements ICommandHandler<CreateSessio
       macAddress: command.macAddress,
       steamId: command.steamId,
       ownerHash: command.ownerHash,
+      shortLease: command.shortLease,
       port: command.port,
       xlast_src: command.xlast_src,
       // Relay support
