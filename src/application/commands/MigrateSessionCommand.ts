@@ -13,5 +13,7 @@ export class MigrateSessionCommand {
     public readonly macAddress: MacAddress,
     public readonly port: number,
     public readonly steamId?: string,
+    public readonly ownerHash?: string,
+    public readonly shortLease?: boolean,
   ) {}
 }

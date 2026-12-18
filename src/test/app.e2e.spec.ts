@@ -107,6 +107,12 @@ it('renews only live host sessions and preserves Steam IDs and members', async (
   await heartbeat(host.xuid).expect(201);
   expect((await api.get(base + '/search').expect(200)).body).toHaveLength(1);
   await db.updateOne({ id }, { $set: { properties: [], context: {} } });
+  const migrate = () => api.post(url + '/migrate')
+    .set('X-Xenia-Lobby-Key', 'c'.repeat(64))
+    .send({ ...host, xuid: '0009000000000002', steamId: '76561198000000002', port: 36000 });
+  await migrate().expect(409);
+  expect((await db.findOne({ id })).deleted).toBe(false);
+  await heartbeat(host.xuid).expect(201);
   expect(snapshot.ownerHash).toBeTruthy();
   expect((await api.get(url)).body.ownerHash).toBeUndefined();
   await api.delete(url).expect(403);
@@ -115,6 +121,14 @@ it('renews only live host sessions and preserves Steam IDs and members', async (
   await repository.save(snapshot);
   expect((await db.findOne({ id })).deleted).toBe(true);
   expect(await repository.touch(snapshot)).toBe(false);
+  await db.updateOne({ id }, { $set: { deleted: false, hostSeenAt: before } });
+  const replacement = (await migrate().expect(201)).body;
+  expect(replacement.id).not.toBe(id);
+  const next = base + '/' + replacement.id;
+  await api.get(next).expect(200);
+  await api.post(next + '/heartbeat').send({ xuid: '0009000000000002' }).expect(201);
+  await api.delete(next).set('X-Xenia-Lobby-Key', 'a'.repeat(64)).expect(403);
+  await api.delete(next).set('X-Xenia-Lobby-Key', 'c'.repeat(64)).expect(200);
   await db.deleteOne({ id });
   expect(await repository.touch(snapshot)).toBe(false);
   await heartbeat(host.xuid).expect(404);

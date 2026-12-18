@@ -80,6 +80,8 @@ interface CreateMigrationProps {
   hostAddress: IpAddress;
   macAddress: MacAddress;
   steamId?: string;
+  ownerHash?: string;
+  shortLease?: boolean;
   port: number;
 }
 
@@ -159,6 +161,13 @@ export default class Session {
 
     const newSession = new Session({
       ...props.session.props,
+      // A replacement is an insert with its own owner and lease.
+      createdAt: undefined,
+      ownerHash: props.ownerHash,
+      shortLease: props.shortLease,
+      properties: props.session.properties.filter(
+        (property) => property.id !== XProperty.GAMER_PUID,
+      ),
       id: new SessionId(this.GenerateSessionId()),
       xuid: props.xuid,
       hostAddress: props.hostAddress,

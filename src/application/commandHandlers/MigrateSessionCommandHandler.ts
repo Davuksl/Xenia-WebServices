@@ -1,4 +1,4 @@
-import { ConsoleLogger, Inject } from '@nestjs/common';
+import { ConflictException, ConsoleLogger, Inject } from '@nestjs/common';
 import { ICommandHandler, CommandHandler } from '@nestjs/cqrs';
 import Session from 'src/domain/aggregates/Session';
 import ISessionRepository, {
@@ -17,7 +17,7 @@ export class MigrateSessionCommandHandler implements ICommandHandler<MigrateSess
   }
 
   async execute(command: MigrateSessionCommand) {
-    this.logger.verbose('\n' + JSON.stringify(command, null, 2));
+    this.logger.verbose(`Migration requested for ${command.sessionId.value}`);
 
     const session = await this.repository.findSession(
       command.titleId,
@@ -35,7 +35,17 @@ export class MigrateSessionCommandHandler implements ICommandHandler<MigrateSess
       );
     }
 
+    // Minecraft elects itself host even on a failed join. A guest timeout
+    // must not remove the lobby that the original host is still renewing.
+    if (session.deleted) return undefined;
+    if (session.steamId && session.titleId.value === 0x584111f7 &&
+        await this.repository.hasLiveHost(session)) {
+      throw new ConflictException('The Steam host is still active');
+    }
+
     const newSession = Session.createMigration({
+      ownerHash: command.ownerHash,
+      shortLease: command.shortLease,
       session,
       xuid: command.xuid,
       hostAddress: command.hostAddress,

@@ -26,6 +26,7 @@ export default interface ISessionRepository {
   findTitleSessions: (titleId: TitleId) => Promise<Session[]>;
   deleteSessions: (sessions: Session[]) => Promise<void>;
   save: (session: Session) => Promise<void>;
+  hasLiveHost: (session: Session) => Promise<boolean>;
   touch: (session: Session) => Promise<boolean>;
 }
 

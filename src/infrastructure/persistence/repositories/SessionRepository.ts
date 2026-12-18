@@ -471,6 +471,15 @@ export default class SessionRepository implements ISessionRepository {
     };
   }
 
+  public async hasLiveHost(session: Session): Promise<boolean> {
+    return !!(await this.SessionModel.exists({
+      titleId: session.titleId.toString(),
+      id: session.id.value,
+      deleted: false,
+      ...this.visibleHosts(),
+    }));
+  }
+
   public async findAllAdvertisedSessions() {
     const sessions = await this.SessionModel.find({
       context: { $exists: true },

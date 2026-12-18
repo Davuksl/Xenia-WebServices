@@ -218,6 +218,8 @@ export class SessionController {
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
     @Body() request: MigrateSessionRequest,
+    @Headers('x-xenia-lobby-key') key?: string,
+    @Headers('x-xenia-heartbeat') interval?: string,
   ) {
     const session: Session = await this.queryBus.execute(
       new GetSessionQuery(new TitleId(titleId), new SessionId(sessionId)),
@@ -236,6 +238,10 @@ export class SessionController {
         new MacAddress(request.macAddress),
         request.port,
         parseSteamId(request.steamId),
+        key && /^[0-9a-f]{64}$/.test(key)
+          ? createHash('sha256').update(key).digest('hex')
+          : undefined,
+        interval === '15',
       ),
     );
 
