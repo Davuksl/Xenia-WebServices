@@ -28,6 +28,13 @@ afterAll(async () => {
 });
 
 describe('App (e2e)', () => {
+  it('serves offers for known titles and an empty catalog otherwise', async () => {
+    const api = request(app.getHttpServer());
+    const offers = await api.get('/v1/title/4b5607d5/offers').expect(200);
+    expect(offers.body[0].offer_id).toBe('4B5607D580000001');
+    await api.get('/v1/title/00000000/offers').expect(200, []);
+  });
+
   it('starts and serves the API', async () => {
     await request(app.getHttpServer())
       .get('/v1/title/4D5307E6/sessions/8000000000000001')

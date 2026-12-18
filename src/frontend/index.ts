@@ -7,7 +7,7 @@ let serverStartTime: Date | null = null;
 let table_loaded = false;
 
 const ARTWORK_URL = 'https://xenia-manager.github.io/x360db/titles';
-const PLACEHOLDER_ICON = 'assets/xbox.svg';
+const PLACEHOLDER_ICON = 'assets/controller.svg';
 const PLACEHOLDER_GAMERPIC = 'assets/gamerpic.svg';
 
 function escapeHtml(value: unknown): string {
@@ -162,7 +162,7 @@ function renderSession(titleInfo: TitleSessions, session: SessionInfo): string {
           HOST_XUID
             ? `<button class="copy-xuid-btn" title="Copy XUID" data-xuid="${escapeHtml(HOST_XUID)}">
           <svg class="icon-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
-          <svg class="icon-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <svg class="icon-check" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="m4 12 5 5L20 6"/></svg>
           <span class="label">XUID</span>
         </button>`
             : ''
@@ -190,7 +190,7 @@ function renderSessions(sessionsData: SessionsResponse): string {
 
   if (!cards.length) {
     return `<div class="empty">
-      <img src="assets/xbox.svg" alt="" width="48" height="48">
+      <img src="assets/controller.svg" alt="" width="48" height="48">
       <h2>No active sessions</h2>
       <p>Sessions appear here when players host a game online.</p>
     </div>`;
@@ -214,8 +214,26 @@ function isValidVersion(version: string): boolean {
 function setSessionsHtml(html: string): void {
   const sessions = document.getElementById('sessions');
 
-  if (sessions) {
-    sessions.innerHTML = html;
+  if (!sessions) {
+    return;
+  }
+
+  const active_btns = sessions.querySelectorAll<HTMLButtonElement>(
+    '.copy-xuid-btn:is(.copied, .failed)',
+  );
+
+  sessions.innerHTML = html;
+
+  // Keep buttons showing copy feedback, so a refresh doesn't cut it short
+  for (const btn of active_btns) {
+    const xuid = CSS.escape(btn.dataset.xuid ?? '');
+
+    sessions
+      .querySelector(`.copy-xuid-btn[data-xuid="${xuid}"]`)
+      ?.replaceWith(btn);
+
+    // Reinserting restarts the tick animation, skip to the end
+    btn.getAnimations({ subtree: true }).forEach((anim) => anim.finish());
   }
 }
 
@@ -422,19 +440,22 @@ document.addEventListener('click', (event) => {
   const xuid = btn.dataset.xuid ?? '';
   const labelEl = btn.querySelector<HTMLElement>('.label')!;
   const label = labelEl.textContent;
+  const title = btn.title;
 
-  const flash = (className: string, text: string) => {
+  const flash = (className: string, message: string, text = label) => {
     btn.classList.add(className);
+    btn.title = message;
     labelEl.textContent = text;
 
     setTimeout(() => {
       btn.classList.remove(className);
+      btn.title = title;
       labelEl.textContent = label;
     }, 2000);
   };
 
   navigator.clipboard
     .writeText(xuid)
-    .then(() => flash('copied', 'Copied!'))
-    .catch(() => flash('failed', 'Copy failed'));
+    .then(() => flash('copied', 'Copied'))
+    .catch(() => flash('failed', 'Copy failed', 'Copy failed'));
 });

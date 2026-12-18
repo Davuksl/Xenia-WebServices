@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://xenia-webservices-6cww.onrender.com/sitemap.xml
