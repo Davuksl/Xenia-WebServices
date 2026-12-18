@@ -25,6 +25,7 @@ interface SessionProps {
   hostAddress: IpAddress;
   macAddress: MacAddress;
   steamId?: string;
+  ownerHash?: string;
   publicSlotsCount: number;
   privateSlotsCount: number;
   port: number;
@@ -53,6 +54,7 @@ interface CreateProps {
   hostAddress: IpAddress;
   macAddress: MacAddress;
   steamId?: string;
+  ownerHash?: string;
   publicSlotsCount: number;
   privateSlotsCount: number;
   port: number;
@@ -365,6 +367,10 @@ export default class Session {
 
   get isfull() {
     return this.availablePublicSlots == 0 && this.availablePrivateSlots == 0;
+  }
+
+  get ownerHash() {
+    return this.props.ownerHash;
   }
 
   get steamId() {

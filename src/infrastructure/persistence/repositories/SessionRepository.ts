@@ -52,13 +52,19 @@ export default class SessionRepository implements ISessionRepository {
       {
         id: session.id.value,
         titleId: session.titleId.toString(),
+        ...(session.createdAt
+          ? { createdAt: session.createdAt, deleted: false }
+          : {}),
       },
       {
         $set: this.sessionPersistenceMapper.mapToDataModel(session, new Date()),
-        $setOnInsert: { createdAt: session.createdAt ?? new Date() },
+        $setOnInsert: {
+          createdAt: session.createdAt ?? new Date(),
+          ownerHash: session.ownerHash,
+        },
       },
       {
-        upsert: true,
+        upsert: !session.createdAt,
         returnDocument: 'after',
       },
     );
@@ -137,6 +143,7 @@ export default class SessionRepository implements ISessionRepository {
       $expr: { $gt: [{ $size: { $objectToArray: '$context' } }, 0] },
       'properties.0': { $exists: true },
       advertised: true,
+      updatedAt: { $gte: this.visibilityCutoff() },
       deleted: false,
       migration: undefined,
     });
@@ -448,12 +455,19 @@ export default class SessionRepository implements ISessionRepository {
     return sessions.slice(0, resultsCount);
   }
 
+  // Hosts renew every five minutes. Hide stale rows without deleting them,
+  // so a delayed heartbeat makes the session visible again.
+  private visibilityCutoff() {
+    return new Date(Date.now() - 15 * 60_000);
+  }
+
   public async findAllAdvertisedSessions() {
     const sessions = await this.SessionModel.find({
       context: { $exists: true },
       $expr: { $gt: [{ $size: { $objectToArray: '$context' } }, 0] },
       'properties.0': { $exists: true },
       advertised: true,
+      updatedAt: { $gte: this.visibilityCutoff() },
       deleted: false,
       migration: undefined,
     });
@@ -468,6 +482,7 @@ export default class SessionRepository implements ISessionRepository {
       $expr: { $gt: [{ $size: { $objectToArray: '$context' } }, 0] },
       'properties.0': { $exists: true },
       advertised: true,
+      updatedAt: { $gte: this.visibilityCutoff() },
       deleted: false,
       migration: undefined,
     });

@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import { parseSteamId } from '../requests/steamId';
 import {
+  Headers,
   Controller,
   Get,
   Delete,
@@ -89,6 +91,7 @@ export class SessionController {
   async createSession(
     @Param('titleId') titleId: string,
     @Body() request: CreateSessionRequest,
+    @Headers('x-xenia-lobby-key') key?: string,
   ) {
     const flags = new SessionFlags(request.flags);
 
@@ -136,6 +139,9 @@ export class SessionController {
           request.relayPort,
           request.relayToken,
           parseSteamId(request.steamId),
+          key && /^[0-9a-f]{64}$/.test(key)
+            ? createHash('sha256').update(key).digest('hex')
+            : undefined,
         ),
       );
 
@@ -263,6 +269,7 @@ export class SessionController {
     @Param('titleId') titleId: string,
     @Param('sessionId') sessionId: string,
     @RealIP() ip: string,
+    @Headers('x-xenia-lobby-key') key?: string,
   ) {
     const session = await this.queryBus.execute(
       new GetSessionQuery(new TitleId(titleId), new SessionId(sessionId)),
@@ -277,12 +284,17 @@ export class SessionController {
       return;
     }
 
-    if (session.hostAddress.value !== ipv4) {
+    if (session.deleted) return;
+    if (session.ownerHash) {
+      if (!key || createHash('sha256').update(key).digest('hex') !== session.ownerHash) {
+        throw new ForbiddenException('Invalid lobby owner key');
+      }
+    } else if (session.hostAddress.value !== ipv4) {
       this.logger.debug(
         `Client ${ipv4} attempted to delete session created by ${session.hostAddress.value}`,
       );
       this.logger.debug(`Session ${sessionId} will not be deleted.`);
-      return;
+      throw new ForbiddenException('Host address mismatch');
     }
 
     const deleted_session: Session = await this.commandBus.execute(

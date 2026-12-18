@@ -56,6 +56,7 @@ it('renews only live host sessions and preserves Steam IDs and members', async (
   expect(player.body.steamId).toBe(host.steamId);
   await api
     .post(base)
+    .set('X-Xenia-Lobby-Key', 'a'.repeat(64))
     .send({
       ...host,
       sessionId: id,
@@ -95,7 +96,13 @@ it('renews only live host sessions and preserves Steam IDs and members', async (
   await db.updateOne({ id }, { $set: { 'players.0009000000000003': false } });
   expect(await repository.touch(snapshot)).toBe(true);
   expect((await db.findOne({ id })).players['0009000000000003']).toBe(false);
-  await db.updateOne({ id }, { $set: { deleted: true } });
+  expect(snapshot.ownerHash).toBeTruthy();
+  expect((await api.get(url)).body.ownerHash).toBeUndefined();
+  await api.delete(url).expect(403);
+  await api.delete(url).set('X-Xenia-Lobby-Key', 'b'.repeat(64)).expect(403);
+  await api.delete(url).set('X-Xenia-Lobby-Key', 'a'.repeat(64)).expect(200);
+  await repository.save(snapshot);
+  expect((await db.findOne({ id })).deleted).toBe(true);
   expect(await repository.touch(snapshot)).toBe(false);
   await db.deleteOne({ id });
   expect(await repository.touch(snapshot)).toBe(false);

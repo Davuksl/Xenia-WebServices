@@ -7,7 +7,7 @@ export class AppLoggerMiddleware implements NestMiddleware {
   private logger = new ConsoleLogger('HTTP');
 
   use(request: Request, response: Response, next: NextFunction): void {
-    const { ip, secure, method, originalUrl, headers } = request;
+    const { ip, secure, method, originalUrl } = request;
 
     this.logger.setContext(secure ? 'HTTPS' : 'HTTP');
 
@@ -18,10 +18,8 @@ export class AppLoggerMiddleware implements NestMiddleware {
     response.on('close', () => {
       const { statusCode } = response;
 
-      const headers_JSON = JSON.stringify(headers);
-
       this.logger.log(
-        `${method} ${originalUrl} ${statusCode} - ${userAgent} ${ip_ipv4.toString()} ${headers_JSON}`,
+        `${method} ${originalUrl} ${statusCode} - ${userAgent} ${ip_ipv4.toString()}`,
       );
     });
 

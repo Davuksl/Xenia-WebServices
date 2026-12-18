@@ -23,6 +23,8 @@ export class Session {
   macAddress: string;
   @Prop({ type: String })
   steamId?: string;
+  @Prop({ type: String })
+  ownerHash?: string;
   @Prop({ required: true })
   flags: number;
   @Prop({ required: true })

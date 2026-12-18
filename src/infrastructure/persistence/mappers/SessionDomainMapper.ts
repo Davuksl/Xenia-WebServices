@@ -42,6 +42,7 @@ export default class SessionDomainMapper {
       flags: new SessionFlags(session.flags),
       hostAddress: new IpAddress(session.hostAddress),
       steamId: session.steamId ?? undefined,
+      ownerHash: session.ownerHash,
       macAddress: new MacAddress(session.macAddress),
       publicSlotsCount: session.publicSlotsCount,
       privateSlotsCount: session.privateSlotsCount,
