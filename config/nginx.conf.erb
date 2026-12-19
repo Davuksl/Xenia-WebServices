@@ -57,6 +57,12 @@ http {
         ~^text/html epoch;
     }
 
+    # Block apps using OkHttp's default user agent.
+    map $http_user_agent $blocked_client {
+        default 0;
+        "~*^okhttp/" 1;
+    }
+
     upstream backend_server {
         server unix:/tmp/nginx.socket fail_timeout=0;
     }
@@ -69,9 +75,14 @@ http {
 
         # Rate Limit
         limit_req zone=req_zone burst=20 nodelay;
+        limit_req_status 429;
         
         # Path to static content
         set $root_static_content /app/dist/src/public;
+
+        if ($blocked_client) {
+            return 403;
+        }
 
         # Uncomment this if statement to force SSL/redirect http -> https
         if ($http_x_forwarded_proto != "https") {
@@ -117,7 +128,6 @@ http {
         }
 
         # redirect server error pages to the static page /50x.html
-        # e.g. rate limiting
         error_page   500 502 503 504  /50x.html;
         location = /50x.html {
             root  $root_static_content;
